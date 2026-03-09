@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>The Canvas</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: 0; }
+
+```
+html, body {
+  width: 100%; height: 100%;
+  background: #ffffff;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  background: #ffffff;
+}
+
+.stats {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 20px 40px;
+  background: #ffffff;
+}
+
+.stat-label { font-size: 10px; color: #aaaaaa; margin-bottom: 2px; }
+.stat-value { font-size: 18px; color: #000000; }
+
+main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  background: #ffffff;
+  padding: 40px 20px;
+}
+
+.message {
+  font-size: clamp(24px, 5vw, 52px);
+  color: #000000;
+  text-align: center;
+  max-width: 640px;
+  line-height: 1.4;
+  margin-bottom: 60px;
+  animation: fadeIn 0.6s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.pay-btn {
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  color: #ffffff;
+  background: #000000;
+  padding: 12px 32px;
+  cursor: pointer;
+  display: inline-block;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pay-btn:hover { background: #333333; }
+
+.modal-bg {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: #ffffff;
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-bg.open { display: flex; }
+
+.modal {
+  width: 100%;
+  max-width: 420px;
+  padding: 48px 40px;
+  background: #ffffff;
+}
+
+.modal h2 { font-size: 20px; font-weight: 400; margin-bottom: 8px; color: #000000; }
+.modal-sub { font-size: 11px; color: #aaaaaa; margin-bottom: 32px; }
+.field-label { font-size: 10px; color: #aaaaaa; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+
+textarea, input[type=text] {
+  font-family: Arial, sans-serif;
+  font-size: 15px;
+  color: #000000;
+  background: #ffffff;
+  width: 100%;
+  padding: 8px 0;
+  border-bottom: 1px solid #dddddd !important;
+  resize: none;
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+}
+
+textarea { min-height: 72px; margin-bottom: 4px; }
+
+.char-count { font-size: 10px; color: #aaaaaa; text-align: right; margin-bottom: 28px; }
+
+.card-row { display: flex; gap: 16px; margin-bottom: 36px; }
+.card-row > div { flex: 1; }
+
+.actions { display: flex; align-items: center; gap: 20px; }
+
+.submit-btn {
+  font-family: Arial, sans-serif;
+  font-size: 13px;
+  color: #ffffff;
+  background: #000000;
+  padding: 12px 28px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+}
+
+.submit-btn:hover { background: #333333; }
+.submit-btn:disabled { background: #cccccc; cursor: not-allowed; }
+
+.cancel-btn {
+  font-family: Arial, sans-serif;
+  font-size: 12px;
+  color: #aaaaaa;
+  background: #ffffff;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 0;
+}
+
+.cancel-btn:hover { color: #000000; }
+.secure-note { font-size: 10px; color: #cccccc; text-align: center; margin-top: 20px; }
+```
+
+  </style>
+</head>
+<body>
+
+  <header class="stats">
+    <div>
+      <div class="stat-label">Messages</div>
+      <div class="stat-value" id="msgCount">0</div>
+    </div>
+    <div style="text-align:right">
+      <div class="stat-label">Collected</div>
+      <div class="stat-value" id="moneyCount">$0</div>
+    </div>
+  </header>
+
+  <main>
+    <p class="message" id="currentMessage"></p>
+    <button class="pay-btn" onclick="openModal()">$1</button>
+  </main>
+
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h2>Leave your mark.</h2>
+      <p class="modal-sub">$1.00 &middot; replaces whatever came before &middot; lasts until the next person pays</p>
+
+```
+  <div class="field-label">Your message</div>
+  <textarea id="msgInput" maxlength="120" placeholder="Say something…" oninput="updateCount()"></textarea>
+  <div class="char-count"><span id="charLeft">120</span> characters left</div>
+
+  <div class="field-label">Card number</div>
+  <input type="text" placeholder="4242 4242 4242 4242" maxlength="19" oninput="formatCard(this)" style="margin-bottom:24px"/>
+
+  <div class="card-row">
+    <div>
+      <div class="field-label">Expiry</div>
+      <input type="text" placeholder="MM / YY" maxlength="7" oninput="formatExpiry(this)"/>
+    </div>
+    <div>
+      <div class="field-label">CVC</div>
+      <input type="text" placeholder="123" maxlength="3"/>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="submit-btn" id="submitBtn" onclick="submitMessage()">Pay $1 & publish</button>
+    <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+  </div>
+
+  <p class="secure-note">🔒 Secured by Stripe</p>
+</div>
+```
+
+  </div>
+
+  <script>
+    function getState() {
+      try { return JSON.parse(localStorage.getItem('canvas_state')) || { message: '', count: 0, money: 0 }; }
+      catch { return { message: '', count: 0, money: 0 }; }
+    }
+
+    function saveState(s) { localStorage.setItem('canvas_state', JSON.stringify(s)); }
+
+    function render() {
+      const s = getState();
+      document.getElementById('currentMessage').textContent = s.message || 'Nothing here yet.';
+      document.getElementById('msgCount').textContent = s.count;
+      document.getElementById('moneyCount').textContent = '$' + s.money;
+    }
+
+    function openModal() {
+      document.getElementById('modalBg').classList.add('open');
+      document.getElementById('msgInput').focus();
+    }
+
+    function closeModal() {
+      document.getElementById('modalBg').classList.remove('open');
+      document.getElementById('msgInput').value = '';
+      document.getElementById('charLeft').textContent = '120';
+    }
+
+    function updateCount() {
+      document.getElementById('charLeft').textContent = 120 - document.getElementById('msgInput').value.length;
+    }
+
+    function formatCard(el) {
+      let v = el.value.replace(/\D/g,'').substring(0,16);
+      el.value = v.replace(/(.{4})/g,'$1 ').trim();
+    }
+
+    function formatExpiry(el) {
+      let v = el.value.replace(/\D/g,'').substring(0,4);
+      if (v.length >= 3) v = v.substring(0,2) + ' / ' + v.substring(2);
+      el.value = v;
+    }
+
+    function submitMessage() {
+      const msg = document.getElementById('msgInput').value.trim();
+      if (!msg) { document.getElementById('msgInput').focus(); return; }
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Processing…';
+      setTimeout(() => {
+        const s = getState();
+        s.message = msg; s.count += 1; s.money += 1;
+        saveState(s);
+        const el = document.getElementById('currentMessage');
+        el.style.animation = 'none'; el.offsetHeight; el.style.animation = '';
+        render();
+        closeModal();
+        btn.disabled = false;
+        btn.textContent = 'Pay $1 & publish';
+      }, 1200);
+    }
+
+    document.getElementById('modalBg').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    render();
+  </script>
+
+</body>
+</html>
